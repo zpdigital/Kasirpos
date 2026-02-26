@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZP POS - Resto Pro Secure</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* === TEMA ZHAFRAN === */
+        :root {
+            --primary: #1e3a8a; 
+            --primary-light: #eff6ff;
+            --accent: #3b82f6; 
+            --text-dark: #0f172a;
+            --text-gray: #64748b;
+            --bg-body: #f1f5f9;
+            --border: #cbd5e1;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
+        body { background-color: var(--bg-body); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* === LOGIN SCREEN === */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary); display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: white; padding: 40px; border-radius: 20px; width: 100%; max-width: 350px; text-align: center;
+        }
+        .login-box h1 { color: var(--primary); font-size: 24px; font-weight: 900; margin-bottom: 5px; }
+        .login-box p { font-size: 11px; color: var(--text-gray); font-weight: 700; letter-spacing: 1px; margin-bottom: 25px; }
+        .login-btn { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 8px; font-weight: 800; cursor: pointer; margin-top: 20px; }
+
+        /* === ANIMASI SPLASH SCREEN === */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; display: none; justify-content: center; align-items: center; z-index: 10000;
+        }
+        .splash-content { text-align: center; }
+        .splash-logo {
+            width: 100px; height: 100px; background: var(--primary); color: white;
+            font-size: 36px; font-weight: 900; display: flex; justify-content: center; align-items: center;
+            border-radius: 25px; margin: 0 auto 15px;
+            animation: pulseAnim 1.5s infinite; 
+        }
+        .splash-text { color: var(--primary); font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+        
+        @keyframes pulseAnim {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.4); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(30, 58, 138, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(30, 58, 138, 0); }
+        }
+
+        /* === APP WRAPPER === */
+        #app-wrapper { display: none; width: 100%; height: 100%; flex-direction: row; }
+
+        /* === SIDEBAR === */
+        .sidebar { width: 220px; background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px 0; z-index: 10; }
+        .sidebar-logo { padding: 0 20px 15px 20px; border-bottom: 1px solid var(--border); margin-bottom: 15px; text-align: center; }
+        .sidebar-logo h1 { font-size: 22px; font-weight: 900; color: var(--primary); margin-bottom: 2px; }
+        .sidebar-logo p { font-size: 10px; color: var(--text-gray); font-weight: 800; letter-spacing: 0.5px; }
+        
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 5px; padding: 0 15px; }
+        .nav-item { padding: 12px 15px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 800; color: var(--text-gray); transition: 0.2s; }
+        .nav-item:hover { background: var(--bg-body); color: var(--text-dark); }
+        .nav-item.active { background: var(--primary); color: white; }
+
+        /* === MAIN CONTENT === */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .topbar { background: white; padding: 15px 25px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+        .topbar h2 { font-size: 18px; font-weight: 800; color: var(--text-dark); }
+        .user-info { font-size: 13px; font-weight: 700; color: var(--text-gray); display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 32px; height: 32px; background: var(--accent); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px;}
+
+        /* === VIEW SYSTEM === */
+        .view-section { display: none; height: 100%; overflow: hidden; background: var(--bg-body); }
+        #view-kasir.active { display: flex; flex-direction: row; }
+        #view-kelola.active, #view-riwayat.active, #view-pembayaran.active, #view-akun.active { display: flex; flex-direction: column; overflow-y: auto; padding: 25px; }
+
+        /* =========================================
+           VIEW 1: KASIR UTAMA 
+           ========================================= */
+        .menu-area { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        
+        .customer-card { background: white; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); display: flex; gap: 15px; align-items: center; }
+        .form-group { flex: 1; margin-bottom: 0; }
+        .form-group label { display: block; font-size: 11px; font-weight: 800; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 700; outline: none; transition: 0.3s; }
+        .form-control:focus { border-color: var(--accent); }
+
+        .category-tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+        .cat-btn { padding: 10px 20px; background: white; border: 1px solid var(--border); border-radius: 30px; font-size: 13px; font-weight: 800; color: var(--text-gray); cursor: pointer; }
+        .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        .product-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; transition: 0.2s; min-height: 90px; display: flex; flex-direction: column; justify-content: center; }
+        .product-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .product-name { font-size: 13px; font-weight: 800; color: var(--text-dark); margin-bottom: 5px; line-height: 1.3; }
+        .product-price { font-size: 12px; font-weight: 800; color: var(--accent); }
+
+        .cart-area { width: 320px; background: white; border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+        .cart-header { padding: 20px; border-bottom: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center;}
+        .cart-header h3 { font-size: 15px; font-weight: 800; }
+        .badge { background: var(--bg-body); padding: 4px 10px; border-radius: 15px; font-size: 11px; font-weight: 800; }
+        
+        .cart-items { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--bg-body); padding-bottom: 10px; }
+        .item-detail h4 { font-size: 13px; font-weight: 800; color: var(--text-dark); }
+        .item-detail p { font-size: 12px; color: var(--accent); font-weight: 800; margin-top: 3px; }
+        .item-qty-ctrl { display: flex; align-items: center; gap: 10px; background: var(--bg-body); border-radius: 20px; padding: 3px 6px; }
+        .qty-btn { background: white; border: 1px solid var(--border); width: 24px; height: 24px; border-radius: 50%; font-weight: bold; cursor: pointer; }
+
+        .cart-footer { padding: 20px; background: var(--bg-body); border-top: 1px solid var(--border); }
+        .total-box { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .total-box h2 { font-size: 22px; font-weight: 900; color: var(--primary); }
+        .btn-pay { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.3s; }
+        .btn-pay:hover { background: #1e40af; }
+
+        /* =========================================
+           VIEW LAINNYA
+           ========================================= */
+        .admin-card { background: white; padding: 25px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .admin-card h3 { font-size: 16px; color: var(--primary); margin-bottom: 15px; font-weight: 800; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+        th { background: var(--bg-body); font-weight: 800; color: var(--text-gray); text-transform: uppercase; font-size: 11px; }
+        .btn-delete { background: #fee2e2; color: var(--danger); border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .btn-add { background: var(--success); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer; margin-top: 15px; font-size: 13px; }
+
+        /* KOTAK DASHBOARD OMZET */
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .summary-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid var(--border); border-left: 6px solid var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .summary-card p { font-size: 11px; font-weight: 800; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px; }
+        .summary-card h3 { font-size: 20px; font-weight: 900; color: var(--text-dark); }
+        .sc-tunai { border-left-color: var(--success); }
+        .sc-qris { border-left-color: #3b82f6; }
+        .sc-bank { border-left-color: #f59e0b; }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>ZP POS</h1>
+            <p>SECURE LOGIN RESTO</p>
+            <div style="text-align: left; margin-top: 20px;">
+                <div style="margin-bottom: 15px;">
+                    <label style="font-size: 12px; font-weight: bold; color: var(--text-dark);">Username</label>
+                    <input type="text" id="log-user" class="form-control" placeholder="Masukkan Username...">
+                </div>
+                <div>
+                    <label style="font-size: 12px; font-weight: bold; color: var(--text-dark);">Password</label>
+                    <input type="password" id="log-pass" class="form-control" placeholder="Masukkan Password...">
+                </div>
+                <button class="login-btn" onclick="prosesLogin()">MASUK APLIKASI</button>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+                    <div style="font-size: 10px; color: gray;">Default: admin / 1234</div>
+                    <div style="font-size: 12px; color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: underline;" onclick="lupaPassword()">Lupa Password?</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="splash-logo">ZP</div>
+            <div class="splash-text">ZHAFRAN POS</div>
+            <p style="font-size: 11px; color: var(--text-gray); margin-top: 5px; font-weight: bold;">Menyiapkan Kasir...</p>
+        </div>
+    </div>
+
+    <div id="app-wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h1>ZP POS</h1>
+                <p>RESTO & CAFE EDITION</p>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="switchView('kasir', 'Kasir Utama', this)">Kasir Utama</li>
+                <li class="nav-item" onclick="switchView('riwayat', 'Laporan Omzet', this)">Laporan Omzet</li>
+                <li class="nav-item" onclick="switchView('kelola', 'Kelola Menu', this)">Kelola Menu</li>
+                <li class="nav-item" onclick="switchView('pembayaran', 'Rekening & QRIS', this)">Rekening & QRIS</li>
+                <div style="height: 1px; background: var(--border); margin: 15px;"></div>
+                
+                <li class="nav-item" style="color: var(--primary); margin-bottom: 5px;" onclick="switchView('akun', 'Pengaturan Akun', this)">⚙️ Pengaturan Akun</li>
+                
+                <li class="nav-item" style="color: var(--danger);" onclick="keluarAplikasi()">Keluar (Logout)</li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <h2 id="topbar-title">Kasir Utama</h2>
+                <div class="user-info">
+                    <span id="nama-kasir">Halo, Kasir</span>
+                    <div class="avatar">K</div>
+                </div>
+            </header>
+
+            <div id="view-kasir" class="view-section active">
+                
+                <div class="menu-area">
+                    <div class="customer-card">
+                        <div class="form-group" style="flex: 0.5;">
+                            <label>No. Meja</label>
+                            <input type="number" id="input-meja" class="form-control" placeholder="01">
+                        </div>
+                        <div class="form-group">
+                            <label>Nama Pelanggan</label>
+                            <input type="text" id="input-nama" class="form-control" placeholder="Contoh: Bpk. Budi">
+                        </div>
+                    </div>
+
+                    <div class="category-tabs">
+                        <button class="cat-btn active" onclick="filterMenu('semua', this)">Semua Menu</button>
+                        <button class="cat-btn" onclick="filterMenu('makanan', this)">Makanan</button>
+                        <button class="cat-btn" onclick="filterMenu('minuman', this)">Minuman</button>
+                        <button class="cat-btn" onclick="filterMenu('cemilan', this)">Cemilan</button>
+                    </div>
+                    
+                    <div class="product-grid" id="grid-produk"></div>
+                </div>
+
+                <div class="cart-area">
+                    <div class="cart-header">
+                        <h3>Nota Pesanan</h3>
+                        <span class="badge" id="badge-item">0 Item</span>
+                    </div>
+                    
+                    <div class="cart-items" id="keranjang-container">
+                        <div style="text-align:center; color:gray; font-size:12px; margin-top:50px;">Belum ada pesanan</div>
+                    </div>
+
+                    <div class="cart-footer">
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 11px; font-weight: 800; color: var(--text-gray); display: block; margin-bottom: 5px;">Metode Pembayaran</label>
+                            <select id="input-metode" class="form-control" onchange="cekMetodeBayar()">
+                                </select>
+                        </div>
+
+                        <div id="payment-detail-area" style="margin-bottom: 15px; padding: 10px; border-radius: 10px; background: #f8fafc; border: 1px dashed var(--border);">
+                            
+                            <div id="area-tunai">
+                                <label style="font-size: 11px; font-weight: 800; color: var(--text-gray); display: block; margin-bottom: 5px;">Uang Tunai (Rp)</label>
+                                <input type="number" id="input-bayar" class="form-control" placeholder="0" oninput="hitungKembalian()">
+                                <div id="teks-kembalian" style="font-size: 12px; font-weight: 800; color: var(--success); margin-top: 5px; text-align: right;">Kembalian: Rp 0</div>
+                            </div>
+
+                            <div id="area-digital" style="display:none; text-align: center;">
+                                <p style="font-size: 11px; font-weight: 800; color: var(--text-gray); margin-bottom: 5px;">INSTRUKSI PEMBAYARAN:</p>
+                                <div id="info-rekening-display" style="background: white; padding: 10px; border-radius: 8px; border: 1px solid var(--border); font-weight: 900; color: var(--primary); font-size: 14px;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="total-box">
+                            <span style="font-size: 13px; font-weight: 800; color: var(--text-gray);">TOTAL</span>
+                            <h2 id="total-harga">Rp 0</h2>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button onclick="cetakStruk()" style="flex: 1; padding: 15px; background: #64748b; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; transition: 0.3s;">🖨️ Cetak</button>
+                            <button class="btn-pay" onclick="simpanTransaksi()" style="flex: 2; margin-bottom: 0;">✅ Simpan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-kelola" class="view-section">
+                <div class="admin-card">
+                    <h3>Tambah Menu Baru</h3>
+                    <form style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+                        <div class="form-group" style="flex: 1; min-width: 150px;">
+                            <label>Nama Menu</label>
+                            <input type="text" id="add-nama" class="form-control" placeholder="Nasi Uduk">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 120px;">
+                            <label>Harga (Rp)</label>
+                            <input type="number" id="add-harga" class="form-control" placeholder="15000">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 120px;">
+                            <label>Kategori</label>
+                            <select id="add-kategori" class="form-control">
+                                <option value="makanan">Makanan</option>
+                                <option value="minuman">Minuman</option>
+                                <option value="cemilan">Cemilan</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn-add" style="margin-top:0;" onclick="prosesTambahMenu()">Simpan Menu</button>
+                    </form>
+                </div>
+
+                <div class="admin-card">
+                    <h3>Daftar Menu Tersedia</h3>
+                    <table>
+                        <thead><tr><th>Nama Menu</th><th>Kategori</th><th>Harga</th><th>Aksi</th></tr></thead>
+                        <tbody id="tabel-menu"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-pembayaran" class="view-section">
+                <div class="admin-card">
+                    <h3>Tambah Rekening Bank / QRIS</h3>
+                    <form style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+                        <div class="form-group" style="flex: 1; min-width: 120px;">
+                            <label>Jenis</label>
+                            <select id="add-jenis-bayar" class="form-control">
+                                <option value="Bank">Transfer Bank</option>
+                                <option value="e-Wallet">e-Wallet (Dana/OVO)</option>
+                                <option value="QRIS">QRIS</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 150px;">
+                            <label>Nama Bank / Merchant</label>
+                            <input type="text" id="add-bank" class="form-control" placeholder="Cth: BCA / GoPay">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 150px;">
+                            <label>No. Rekening / Info QR</label>
+                            <input type="text" id="add-norek" class="form-control" placeholder="0812xxx / QRIS Stand">
+                        </div>
+                        <button type="button" class="btn-add" style="margin-top:0;" onclick="prosesTambahBayar()">Tambahkan</button>
+                    </form>
+                </div>
+
+                <div class="admin-card">
+                    <h3>Metode Pembayaran Tersedia di Kasir</h3>
+                    <table>
+                        <thead><tr><th>Jenis</th><th>Bank/Merchant</th><th>No. Rek / Info</th><th>Aksi</th></tr></thead>
+                        <tbody id="tabel-bayar"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-riwayat" class="view-section">
+                
+                <h3 style="font-size: 16px; color: var(--text-dark); margin-bottom: 15px; font-weight: 800;">📊 Dashboard Rekap Keuangan</h3>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <p>Total Seluruh Omzet</p>
+                        <h3 id="omzet-total">Rp 0</h3>
+                    </div>
+                    <div class="summary-card sc-tunai">
+                        <p>Total Uang Tunai</p>
+                        <h3 id="omzet-tunai">Rp 0</h3>
+                    </div>
+                    <div class="summary-card sc-qris">
+                        <p>Total QRIS / e-Wallet</p>
+                        <h3 id="omzet-qris">Rp 0</h3>
+                    </div>
+                    <div class="summary-card sc-bank">
+                        <p>Total Transfer Bank</p>
+                        <h3 id="omzet-bank">Rp 0</h3>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <h3>Rincian Transaksi Hari Ini</h3>
+                    <table>
+                        <thead><tr><th>Waktu</th><th>Pelanggan / Meja</th><th>Metode Bayar</th><th>Total Belanja</th></tr></thead>
+                        <tbody id="tabel-riwayat"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-akun" class="view-section">
+                <div class="admin-card" style="max-width: 500px;">
+                    <h3>🔐 Ubah Akses Login Kasir</h3>
+                    <div style="background: #e0f2fe; color: #1e3a8a; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 12px; font-weight: bold; border: 1px solid #bae6fd;">
+                        ⚠️ PERHATIAN: Jika Anda mengubah Username atau Password, pastikan Anda mengingatnya dengan baik!
+                    </div>
+                    
+                    <form style="display: flex; flex-direction: column; gap: 15px;">
+                        <div class="form-group">
+                            <label>Username Baru</label>
+                            <input type="text" id="edit-user" class="form-control" placeholder="Ketik username baru...">
+                        </div>
+                        <div class="form-group">
+                            <label>Password Baru</label>
+                            <input type="password" id="edit-pass" class="form-control" placeholder="Ketik password baru...">
+                        </div>
+                        <button type="button" class="btn-pay" style="margin-top: 10px;" onclick="simpanAkunBaru()">💾 Simpan Data Akun</button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // === DATABASE LOKAL ===
+        let akunKasir = JSON.parse(localStorage.getItem('zp_akun_final')) || { user: "admin", pass: "1234" };
+        
+        let menuData = JSON.parse(localStorage.getItem('zp_menu_final')) || [
+            { id: 1, nama: "Nasi Goreng Spesial", harga: 25000, kategori: "makanan" },
+            { id: 2, nama: "Es Kopi Gula Aren", harga: 15000, kategori: "minuman" }
+        ];
+
+        let metodeBayar = JSON.parse(localStorage.getItem('zp_metode_final')) || [
+            { id: 1, jenis: "Bank", bank: "BCA", norek: "12345678" },
+            { id: 2, jenis: "QRIS", bank: "QRIS Toko", norek: "Tersedia di Kasir" }
+        ];
+
+        let riwayatOrder = JSON.parse(localStorage.getItem('zp_riwayat_final')) || [];
+        let keranjang = [];
+        let totalBelanja = 0;
+
+
+        // === FUNGSI LOGIN & LUPA PASSWORD ===
+        function prosesLogin() {
+            const inputUser = document.getElementById('log-user').value;
+            const inputPass = document.getElementById('log-pass').value;
+
+            if(inputUser === akunKasir.user && inputPass === akunKasir.pass) {
+                document.getElementById('login-screen').style.display = 'none';
+                
+                const splash = document.getElementById('splash-screen');
+                splash.style.display = 'flex';
+
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    document.getElementById('app-wrapper').style.display = 'flex';
+                    
+                    document.getElementById('nama-kasir').innerText = `Halo, ${akunKasir.user}`;
+                    renderGridMenu('semua');
+                    renderPilihanBayarKasir(); 
+                }, 2000); 
+
+            } else {
+                alert('Username atau Password Salah!');
+            }
+        }
+
+        // FUNGSI LUPA PASSWORD MENGGUNAKAN PIN MASTER (PIN: 888888)
+        function lupaPassword() {
+            const masterPin = "888888"; // PIN Rahasia untuk Developer (Juragan)
+            const inputPin = prompt("Silakan hubungi Teknisi / Developer Anda untuk meminta PIN Master pemulihan.\n\nMasukkan PIN Master:");
+            
+            if (inputPin === null) return; // Jika user klik cancel
+            
+            if (inputPin === masterPin) {
+                alert(`🔓 DATA AKUN ANDA DITEMUKAN!\n\nUsername : ${akunKasir.user}\nPassword : ${akunKasir.pass}\n\nSilakan catat dan login menggunakan data tersebut.`);
+            } else {
+                alert("❌ PIN Master Salah! Anda tidak berhak melihat data akun.");
+            }
+        }
+
+        function keluarAplikasi() {
+            if(confirm('Yakin ingin keluar dari kasir?')) {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('app-wrapper').style.display = 'none';
+                document.getElementById('log-pass').value = '';
+            }
+        }
+
+        // === FUNGSI PENGATURAN AKUN ===
+        function simpanAkunBaru() {
+            const newUser = document.getElementById('edit-user').value;
+            const newPass = document.getElementById('edit-pass').value;
+
+            if(!newUser || !newPass) return alert('Username dan Password baru tidak boleh kosong!');
+
+            akunKasir = { user: newUser, pass: newPass };
+            localStorage.setItem('zp_akun_final', JSON.stringify(akunKasir));
+
+            alert('✅ Akun Kasir Berhasil Diubah!\n\nSilakan Login Ulang dengan akun baru Anda.');
+            keluarAplikasi(); 
+        }
+
+        // === FUNGSI PINDAH HALAMAN ===
+        function switchView(viewId, title, elemen) {
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            elemen.classList.add('active');
+            document.getElementById('topbar-title').innerText = title;
+            
+            document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+
+            if(viewId === 'kasir') { renderGridMenu('semua'); renderPilihanBayarKasir(); }
+            if(viewId === 'kelola') renderTabelMenu();
+            if(viewId === 'pembayaran') renderTabelBayar();
+            if(viewId === 'riwayat') renderRiwayat(); 
+            if(viewId === 'akun') { 
+                document.getElementById('edit-user').value = akunKasir.user; 
+                document.getElementById('edit-pass').value = ''; 
+            }
+        }
+
+        // === FITUR KASIR (GRID & CART) ===
+        function renderGridMenu(kategori = 'semua') {
+            const grid = document.getElementById('grid-produk');
+            grid.innerHTML = '';
+            const dataDitampilkan = kategori === 'semua' ? menuData : menuData.filter(m => m.kategori === kategori);
+            
+            dataDitampilkan.forEach(item => {
+                grid.innerHTML += `
+                    <div class="product-card" onclick="tambahKeKeranjang(${item.id})">
+                        <div class="product-name">${item.nama}</div>
+                        <div class="product-price">Rp ${parseInt(item.harga).toLocaleString('id-ID')}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function filterMenu(kategori, elemen) {
+            document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('active'));
+            elemen.classList.add('active');
+            renderGridMenu(kategori);
+        }
+
+        function tambahKeKeranjang(idProduk) {
+            const produk = menuData.find(m => m.id === idProduk);
+            const indexAda = keranjang.findIndex(k => k.id === idProduk);
+            if (indexAda > -1) keranjang[indexAda].qty += 1;
+            else keranjang.push({ ...produk, qty: 1 });
+            updateKeranjang();
+        }
+
+        function ubahQty(index, nilai) {
+            keranjang[index].qty += nilai;
+            if (keranjang[index].qty <= 0) keranjang.splice(index, 1);
+            updateKeranjang();
+        }
+
+        function updateKeranjang() {
+            const container = document.getElementById('keranjang-container');
+            totalBelanja = 0;
+
+            if (keranjang.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:gray; font-size:12px; margin-top:50px;">Belum ada pesanan</div>`;
+                document.getElementById('total-harga').innerText = "Rp 0";
+                document.getElementById('badge-item').innerText = "0 Item";
+                hitungKembalian();
+                return;
+            }
+
+            container.innerHTML = '';
+            keranjang.forEach((item, index) => {
+                totalBelanja += (item.harga * item.qty);
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <div class="item-detail">
+                            <h4>${item.nama}</h4><p>Rp ${parseInt(item.harga).toLocaleString('id-ID')}</p>
+                        </div>
+                        <div class="item-qty-ctrl">
+                            <button class="qty-btn" onclick="ubahQty(${index}, -1)">-</button>
+                            <span style="font-size: 13px; font-weight: 800; min-width:15px; text-align:center;">${item.qty}</span>
+                            <button class="qty-btn" onclick="ubahQty(${index}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('total-harga').innerText = `Rp ${totalBelanja.toLocaleString('id-ID')}`;
+            document.getElementById('badge-item').innerText = `${keranjang.length} Item`;
+            hitungKembalian();
+        }
+
+        // === FITUR PEMBAYARAN DI KASIR ===
+        function renderPilihanBayarKasir() {
+            const select = document.getElementById('input-metode');
+            select.innerHTML = '<option value="Tunai">Uang Tunai (Cash)</option>';
+            metodeBayar.forEach(m => {
+                select.innerHTML += `<option value="${m.bank} (${m.jenis})">${m.bank} - ${m.jenis}</option>`;
+            });
+            cekMetodeBayar();
+        }
+
+        function cekMetodeBayar() {
+            const metodeTerpilih = document.getElementById('input-metode').value;
+            const areaTunai = document.getElementById('area-tunai');
+            const areaDigital = document.getElementById('area-digital');
+            const infoDisplay = document.getElementById('info-rekening-display');
+            
+            if (metodeTerpilih === 'Tunai') {
+                areaTunai.style.display = 'block';
+                areaDigital.style.display = 'none';
+            } else {
+                areaTunai.style.display = 'none';
+                areaDigital.style.display = 'block';
+                
+                const namaBank = metodeTerpilih.split(' (')[0]; 
+                const dataRekening = metodeBayar.find(m => m.bank === namaBank);
+                
+                if(dataRekening) {
+                    infoDisplay.innerHTML = `
+                        <div style="font-size:10px; color:var(--text-gray); font-weight:bold;">${dataRekening.jenis}</div>
+                        <div style="font-size:16px;">${dataRekening.bank}</div>
+                        <div style="font-size:14px; color:var(--accent); letter-spacing: 1px;">${dataRekening.norek}</div>
+                    `;
+                } else {
+                    infoDisplay.innerHTML = "Info Rekening Tidak Ditemukan";
+                }
+            }
+        }
+
+        function hitungKembalian() {
+            const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
+            const kembalian = bayar - totalBelanja;
+            const teks = document.getElementById('teks-kembalian');
+
+            if (totalBelanja === 0) { teks.innerText = "Kembalian: Rp 0"; teks.style.color = "var(--text-gray)"; }
+            else if (kembalian >= 0) { teks.innerText = `Kembalian: Rp ${kembalian.toLocaleString('id-ID')}`; teks.style.color = "var(--success)"; }
+            else { teks.innerText = `Kurang: Rp ${(kembalian * -1).toLocaleString('id-ID')}`; teks.style.color = "var(--danger)"; }
+        }
+
+        // === FITUR SIMPAN TRANSAKSI ===
+        function simpanTransaksi() {
+            if (keranjang.length === 0) return alert('Keranjang masih kosong!');
+            
+            const waktu = new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+            const nama = document.getElementById('input-nama').value;
+            const meja = document.getElementById('input-meja').value;
+            const metode = document.getElementById('input-metode').value;
+            
+            let idPelanggan = 'Tanpa Nama';
+            if(nama && meja) idPelanggan = `${nama} (Meja ${meja})`;
+            else if(nama) idPelanggan = nama;
+            else if(meja) idPelanggan = `Meja ${meja}`;
+            
+            riwayatOrder.push({ waktu: waktu, pelanggan: idPelanggan, metode: metode, total: totalBelanja });
+            localStorage.setItem('zp_riwayat_final', JSON.stringify(riwayatOrder));
+
+            alert(`Transaksi Sukses!\nPelanggan: ${idPelanggan}\nPembayaran: ${metode}`);
+            
+            // Kosongkan Kasir
+            keranjang = [];
+            document.getElementById('input-meja').value = '';
+            document.getElementById('input-nama').value = '';
+            document.getElementById('input-bayar').value = '';
+            document.getElementById('input-metode').value = 'Tunai';
+            cekMetodeBayar();
+            updateKeranjang();
+        }
+
+        // === FITUR DASHBOARD & RIWAYAT OMZET ===
+        function renderRiwayat() {
+            const tbody = document.getElementById('tabel-riwayat');
+            tbody.innerHTML = '';
+            
+            let omzetTotal = 0;
+            let omzetTunai = 0;
+            let omzetQRIS = 0;
+            let omzetBank = 0;
+
+            if(riwayatOrder.length === 0) { 
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Belum ada transaksi hari ini.</td></tr>`; 
+            } else {
+                [...riwayatOrder].reverse().forEach(order => {
+                    // Kalkulasi Omzet
+                    omzetTotal += order.total;
+                    if(order.metode === 'Tunai') {
+                        omzetTunai += order.total;
+                    } else if(order.metode.includes('QRIS') || order.metode.includes('e-Wallet') || order.metode.includes('Dana') || order.metode.includes('OVO')) {
+                        omzetQRIS += order.total;
+                    } else {
+                        omzetBank += order.total;
+                    }
+
+                    // Tampilan Badge
+                    let badgeColor = order.metode === 'Tunai' ? '#16a34a' : '#2563eb';
+                    let badgeBg = order.metode === 'Tunai' ? '#dcfce7' : '#dbeafe';
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${order.waktu}</td>
+                            <td style="font-weight:bold;">${order.pelanggan}</td>
+                            <td><span style="background:${badgeBg}; color:${badgeColor}; padding:3px 8px; border-radius:10px; font-size:10px; font-weight:bold;">${order.metode}</span></td>
+                            <td style="font-weight:bold;">Rp ${order.total.toLocaleString('id-ID')}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            document.getElementById('omzet-total').innerText = 'Rp ' + omzetTotal.toLocaleString('id-ID');
+            document.getElementById('omzet-tunai').innerText = 'Rp ' + omzetTunai.toLocaleString('id-ID');
+            document.getElementById('omzet-qris').innerText = 'Rp ' + omzetQRIS.toLocaleString('id-ID');
+            document.getElementById('omzet-bank').innerText = 'Rp ' + omzetBank.toLocaleString('id-ID');
+        }
+
+        // === FITUR KELOLA MENU ===
+        function prosesTambahMenu() {
+            const nama = document.getElementById('add-nama').value;
+            const harga = document.getElementById('add-harga').value;
+            const kategori = document.getElementById('add-kategori').value;
+
+            if(!nama || !harga) return alert('Lengkapi data menu!');
+
+            menuData.push({ id: new Date().getTime(), nama: nama, harga: parseInt(harga), kategori: kategori });
+            localStorage.setItem('zp_menu_final', JSON.stringify(menuData));
+
+            document.getElementById('add-nama').value = '';
+            document.getElementById('add-harga').value = '';
+            renderTabelMenu();
+            renderGridMenu('semua');
+        }
+
+        function renderTabelMenu() {
+            const tbody = document.getElementById('tabel-menu');
+            tbody.innerHTML = '';
+            menuData.forEach((item, index) => {
+                tbody.innerHTML += `<tr>
+                    <td style="font-weight:bold;">${item.nama}</td>
+                    <td style="text-transform:capitalize;">${item.kategori}</td>
+                    <td>Rp ${parseInt(item.harga).toLocaleString('id-ID')}</td>
+                    <td><button class="btn-delete" onclick="hapusMenu(${index})">Hapus</button></td>
+                </tr>`;
+            });
+        }
+        function hapusMenu(index) {
+            if(confirm('Hapus menu ini?')) { menuData.splice(index, 1); localStorage.setItem('zp_menu_final', JSON.stringify(menuData)); renderTabelMenu(); renderGridMenu('semua');}
+        }
+
+        // === FITUR KELOLA REKENING/QRIS ===
+        function prosesTambahBayar() {
+            const jenis = document.getElementById('add-jenis-bayar').value;
+            const bank = document.getElementById('add-bank').value;
+            const norek = document.getElementById('add-norek').value;
+
+            if(!bank || !norek) return alert('Lengkapi data rekening/QRIS!');
+
+            metodeBayar.push({ id: new Date().getTime(), jenis: jenis, bank: bank, norek: norek });
+            localStorage.setItem('zp_metode_final', JSON.stringify(metodeBayar));
+
+            document.getElementById('add-bank').value = '';
+            document.getElementById('add-norek').value = '';
+            renderTabelBayar();
+        }
+
+        function renderTabelBayar() {
+            const tbody = document.getElementById('tabel-bayar');
+            tbody.innerHTML = '';
+            metodeBayar.forEach((item, index) => {
+                tbody.innerHTML += `<tr>
+                    <td style="font-weight:bold;">${item.jenis}</td>
+                    <td>${item.bank}</td>
+                    <td>${item.norek}</td>
+                    <td><button class="btn-delete" onclick="hapusBayar(${index})">Hapus</button></td>
+                </tr>`;
+            });
+        }
+        function hapusBayar(index) {
+            if(confirm('Hapus rekening ini?')) { metodeBayar.splice(index, 1); localStorage.setItem('zp_metode_final', JSON.stringify(metodeBayar)); renderTabelBayar(); }
+        }
+
+        // === FITUR CETAK STRUK THERMAL (58mm) ===
+        function cetakStruk() {
+            if (keranjang.length === 0) return alert('Keranjang kosong! Tidak ada pesanan untuk dicetak.');
+
+            const waktu = new Date().toLocaleString('id-ID');
+            const nama = document.getElementById('input-nama').value || 'Pelanggan Umum';
+            const meja = document.getElementById('input-meja').value || '-';
+            const metode = document.getElementById('input-metode').value;
+            const bayar = parseInt(document.getElementById('input-bayar').value) || 0;
+            
+            let kembalian = bayar - totalBelanja;
+            if (kembalian < 0) kembalian = 0; 
+
+            let strukHTML = `
+                <html>
+                <head>
+                    <title>Cetak Struk ZP POS</title>
+                    <style>
+                        body { font-family: 'Courier New', Courier, monospace; font-size: 12px; margin: 0; padding: 10px; width: 58mm; color: black; }
+                        .center { text-align: center; }
+                        .bold { font-weight: bold; }
+                        .line { border-bottom: 1px dashed black; margin: 5px 0; }
+                        table { width: 100%; font-size: 12px; border-collapse: collapse; }
+                        td { padding: 2px 0; vertical-align: top; }
+                        .right { text-align: right; }
+                    </style>
+                </head>
+                <body>
+                    <div class="center bold" style="font-size: 16px;">ZHAFRAN POS</div>
+                    <div class="center" style="font-size: 10px;">Resto & Cafe Edition</div>
+                    <div class="line"></div>
+                    <div>Waktu : ${waktu}</div>
+                    <div>Meja  : ${meja}</div>
+                    <div>Nama  : ${nama}</div>
+                    <div class="line"></div>
+                    <table>
+            `;
+
+            keranjang.forEach(item => {
+                strukHTML += `
+                    <tr><td colspan="2" class="bold">${item.nama}</td></tr>
+                    <tr>
+                        <td>${item.qty} x ${item.harga.toLocaleString('id-ID')}</td>
+                        <td class="right">${(item.harga * item.qty).toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+
+            let jenisBayarPendek = metode.split(' ')[0]; 
+            
+            strukHTML += `
+                    </table>
+                    <div class="line"></div>
+                    <table>
+                        <tr class="bold">
+                            <td>TOTAL</td>
+                            <td class="right">Rp ${totalBelanja.toLocaleString('id-ID')}</td>
+                        </tr>
+                        <tr>
+                            <td>Bayar (${jenisBayarPendek})</td>
+                            <td class="right">Rp ${metode === 'Tunai' ? bayar.toLocaleString('id-ID') : totalBelanja.toLocaleString('id-ID')}</td>
+                        </tr>
+                        <tr>
+                            <td>Kembali</td>
+                            <td class="right">Rp ${kembalian.toLocaleString('id-ID')}</td>
+                        </tr>
+                    </table>
+                    <div class="line"></div>
+                    <div class="center" style="margin-top: 10px;">Terima Kasih</div>
+                    <div class="center">Silakan Berkunjung Kembali</div>
+                </body>
+                </html>
+            `;
+
+            const printWindow = window.open('', '_blank', 'width=350,height=500');
+            printWindow.document.write(strukHTML);
+            printWindow.document.close();
+            
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 500);
+        }
+
+    </script>
+</body>
+</html>
